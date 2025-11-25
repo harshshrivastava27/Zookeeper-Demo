@@ -1,0 +1,84 @@
+version: '3.8'
+services:
+  zookeeper:
+    image: zookeeper:3.8
+    container_name: dc_zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOO_MY_ID: 1
+      ZOO_SERVERS: server.1=0.0.0.0:2888:3888
+    restart: unless-stopped
+
+  demo-leader-1:
+    build:
+      context: ./demo
+    environment:
+      - NODE_ID=node-1
+      - ZK_HOSTS=zookeeper:2181
+    depends_on:
+      - zookeeper
+    networks:
+      - dc_net
+
+  demo-leader-2:
+    build:
+      context: ./demo
+    environment:
+      - NODE_ID=node-2
+      - ZK_HOSTS=zookeeper:2181
+    depends_on:
+      - zookeeper
+    networks:
+      - dc_net
+
+  demo-leader-3:
+    build:
+      context: ./demo
+    environment:
+      - NODE_ID=node-3
+      - ZK_HOSTS=zookeeper:2181
+    depends_on:
+      - zookeeper
+    networks:
+      - dc_net
+
+  demo-lock-1:
+    build:
+      context: ./demo
+    command: ["python3", "zk_distributed_lock.py"]
+    environment:
+      - NODE_ID=proc-1
+      - ZK_HOSTS=zookeeper:2181
+    depends_on:
+      - zookeeper
+    networks:
+      - dc_net
+
+  demo-lock-2:
+    build:
+      context: ./demo
+    command: ["python3", "zk_distributed_lock.py"]
+    environment:
+      - NODE_ID=proc-2
+      - ZK_HOSTS=zookeeper:2181
+    depends_on:
+      - zookeeper
+    networks:
+      - dc_net
+
+  demo-lock-3:
+    build:
+      context: ./demo
+    command: ["python3", "zk_distributed_lock.py"]
+    environment:
+      - NODE_ID=proc-3
+      - ZK_HOSTS=zookeeper:2181
+    depends_on:
+      - zookeeper
+    networks:
+      - dc_net
+
+networks:
+  dc_net:
+    driver: bridge

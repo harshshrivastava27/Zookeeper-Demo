@@ -1,0 +1,95 @@
+services:
+  zookeeper:
+    image: zookeeper:3.8
+    container_name: dc_zookeeper
+    ports:
+      - "2181:2181"
+    volumes:
+      - ./demo/zoo.cfg:/conf/zoo.cfg:ro
+      - ./demo/logback.xml:/conf/logback.xml:ro
+    environment:
+      ZOO_MY_ID: 1
+      ZOO_SERVERS: server.1=0.0.0.0:2888:3888
+      ZOO_CLIENT_PORT: 2181
+      ZOO_JVMFLAGS: "-Xms64m -Xmx256m"
+    restart: unless-stopped
+    networks:
+      - dc_net
+    healthcheck:
+      test: ["CMD-SHELL", "cat < /dev/tcp/localhost/2181 > /dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  demo-leader-1:
+    build:
+      context: ./demo
+    environment:
+      - NODE_ID=node-1
+      - ZK_HOSTS=zookeeper:2181
+    depends_on:
+      - zookeeper
+    networks:
+      - dc_net
+
+  demo-leader-2:
+    build:
+      context: ./demo
+    environment:
+      - NODE_ID=node-2
+      - ZK_HOSTS=zookeeper:2181
+    depends_on:
+      - zookeeper
+    networks:
+      - dc_net
+
+  demo-leader-3:
+    build:
+      context: ./demo
+    environment:
+      - NODE_ID=node-3
+      - ZK_HOSTS=zookeeper:2181
+    depends_on:
+      - zookeeper
+    networks:
+      - dc_net
+
+  demo-lock-1:
+    build:
+      context: ./demo
+    command: ["/bin/bash", "-c", "/app/wait-for-zk.sh zookeeper 2181 && python3 zk_distributed_lock.py"]
+    environment:
+      - NODE_ID=proc-1
+      - ZK_HOSTS=zookeeper:2181
+    depends_on:
+      - zookeeper
+    networks:
+      - dc_net
+
+  demo-lock-2:
+    build:
+      context: ./demo
+    command: ["/bin/bash", "-c", "/app/wait-for-zk.sh zookeeper 2181 && python3 zk_distributed_lock.py"]
+    environment:
+      - NODE_ID=proc-2
+      - ZK_HOSTS=zookeeper:2181
+    depends_on:
+      - zookeeper
+    networks:
+      - dc_net
+
+  demo-lock-3:
+    build:
+      context: ./demo
+    command: ["/bin/bash", "-c", "/app/wait-for-zk.sh zookeeper 2181 && python3 zk_distributed_lock.py"]
+    environment:
+      - NODE_ID=proc-3
+      - ZK_HOSTS=zookeeper:2181
+    depends_on:
+      - zookeeper
+    networks:
+      - dc_net
+
+networks:
+  dc_net:
+    driver: bridge
